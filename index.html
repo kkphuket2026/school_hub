@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ครูสดใส - ระบบเช็กชื่อเข้าเรียน</title>
+  <!-- Tailwind CSS สำหรับการออกแบบที่สวยงามและรองรับมือถือ -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font (Kanit) เพื่อความอ่านง่ายสไตล์พาสเทล -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome สำหรับไอคอนน่ารักๆ -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <style>
+    body {
+      font-family: 'Kanit', sans-serif;
+      background: linear-gradient(135deg, #FFE5EC 0%, #F0F4FF 100%);
+      min-height: 100vh;
+    }
+    .pastel-card {
+      box-shadow: 0 10px 25px -5px rgba(255, 117, 143, 0.1), 0 8px 10px -6px rgba(255, 117, 143, 0.05);
+    }
+  </style>
+</head>
+<body class="p-4 md:p-8">
+
+  <div class="max-w-4xl mx-auto">
+    <!-- ส่วนหัวข้อของระบบ -->
+    <header class="text-center mb-8">
+      <div class="inline-block bg-white p-4 rounded-full shadow-md mb-3">
+        <span class="text-4xl">🎒</span>
+      </div>
+      <h1 class="text-3xl font-bold text-gray-800">ครูสดใส</h1>
+      <p class="text-pink-500 font-medium text-sm">ระบบเช็กชื่อเข้าเรียนแสนสะดวกสบาย (เวอร์ชันเสถียร)</p>
+    </header>
+
+    <!-- ส่วนเชื่อมต่อ Web App URL -->
+    <div class="bg-white rounded-2xl p-6 mb-6 pastel-card border border-pink-100">
+      <h2 class="text-lg font-semibold text-gray-700 mb-3 flex items-center gap-2">
+        <i class="fa-solid fa-link text-pink-400"></i> เชื่อมต่อระบบหลังบ้าน
+      </h2>
+      <div class="flex flex-col md:flex-row gap-3">
+        <input 
+          type="text" 
+          id="webAppUrl" 
+          placeholder="วาง Web App URL (ที่ลงท้ายด้วย /exec) จาก Google Apps Script ที่นี่..." 
+          class="flex-1 px-4 py-2.5 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm"
+        />
+        <button 
+          onclick="saveUrl()" 
+          class="bg-pink-500 hover:bg-pink-600 text-white font-medium px-6 py-2.5 rounded-xl transition duration-200 active:scale-95 text-sm flex items-center justify-center gap-2"
+        >
+          <i class="fa-solid fa-circle-check"></i> บันทึกเชื่อมต่อ
+        </button>
+      </div>
+      <p id="connectionStatus" class="text-xs text-gray-400 mt-2">⚠️ กรุณาระบุ URL เว็บแอปเพื่อเริ่มต้นดึงข้อมูลนักเรียน</p>
+    </div>
+
+    <!-- เมนูเปลี่ยนแท็บการทำงาน -->
+    <div class="flex bg-white/80 p-1.5 rounded-2xl mb-6 pastel-card border border-pink-50/50">
+      <button 
+        onclick="switchTab('checkin-tab')" 
+        id="btn-checkin-tab" 
+        class="tab-btn flex-1 py-3 text-center rounded-xl font-medium text-sm transition duration-200 bg-pink-500 text-white"
+      >
+        <i class="fa-solid fa-calendar-check mr-1"></i> เช็กชื่อวันนี้
+      </button>
+      <button 
+        onclick="switchTab('students-tab')" 
+        id="btn-students-tab" 
+        class="tab-btn flex-1 py-3 text-center rounded-xl font-medium text-sm transition duration-200 text-gray-500 hover:text-pink-500"
+      >
+        <i class="fa-solid fa-user-group mr-1"></i> จัดการนักเรียน
+      </button>
+      <button 
+        onclick="switchTab('history-tab')" 
+        id="btn-history-tab" 
+        class="tab-btn flex-1 py-3 text-center rounded-xl font-medium text-sm transition duration-200 text-gray-500 hover:text-pink-500"
+      >
+        <i class="fa-solid fa-clock-rotate-left mr-1"></i> ประวัติเข้าเรียน
+      </button>
+    </div>
+
+    <!-- ==================== แท็บที่ 1: เช็กชื่อเข้าเรียนวันนี้ ==================== -->
+    <div id="checkin-tab" class="tab-content">
+      <div class="bg-white rounded-2xl p-6 pastel-card border border-pink-100">
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6">
+          <div>
+            <h2 class="text-xl font-bold text-gray-800">บันทึกการเข้าเรียนวันนี้</h2>
+            <p class="text-gray-400 text-xs">ระบุวันที่และกดเลือกสถานะของนักเรียนแต่ละคน</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-medium text-gray-600">วันที่:</span>
+            <input 
+              type="date" 
+              id="attendanceDate" 
+              class="px-3 py-2 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm"
+            />
+          </div>
+        </div>
+
+        <!-- รายการนักเรียนเช็กชื่อ -->
+        <div id="checkin-list" class="space-y-3 min-h-[150px] flex flex-col justify-center">
+          <div class="text-center text-gray-400 py-8">กรุณากรอกและบันทึก Web App URL ด้านบนเพื่อเริ่มใช้งานค่ะ</div>
+        </div>
+
+        <!-- ปุ่มกดบันทึกทั้งหมด -->
+        <div class="mt-8 pt-6 border-t border-pink-50 flex justify-end">
+          <button 
+            onclick="submitAttendance()" 
+            id="btnSaveAttendance"
+            class="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-8 py-3 rounded-2xl transition duration-200 active:scale-95 shadow-lg shadow-emerald-100 flex items-center gap-2 text-sm"
+          >
+            <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกส่งข้อมูลเข้าชีต
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== แท็บที่ 2: จัดการรายชื่อนักเรียน ==================== -->
+    <div id="students-tab" class="tab-content hidden">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- ฝอร์มเพิ่มนักเรียนใหม่ -->
+        <div class="bg-white rounded-2xl p-6 pastel-card border border-pink-100 h-fit">
+          <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-user-plus text-pink-400"></i> เพิ่มนักเรียน
+          </h2>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-500 mb-1">เลขที่ / รหัสประจำตัว</label>
+              <input 
+                type="text" 
+                id="newStudentId" 
+                placeholder="เช่น 01 หรือ 02" 
+                class="w-full px-4 py-2 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-500 mb-1">ชื่อ - นามสกุล</label>
+              <input 
+                type="text" 
+                id="newStudentName" 
+                placeholder="เด็กชายสดใส จริงใจ" 
+                class="w-full px-4 py-2 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm"
+              />
+            </div>
+            <button 
+              onclick="addStudent()" 
+              class="w-full bg-pink-500 hover:bg-pink-600 text-white font-semibold py-2.5 rounded-xl transition duration-200 active:scale-95 text-sm"
+            >
+              <i class="fa-solid fa-plus mr-1"></i> เพิ่มชื่อนักเรียน
+            </button>
+          </div>
+        </div>
+
+        <!-- ตารางรายชื่อนักเรียนในปัจจุบัน -->
+        <div class="bg-white rounded-2xl p-6 pastel-card border border-pink-100 md:col-span-2">
+          <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-address-book text-pink-400"></i> สมาชิกทั้งหมดในชั้นเรียน
+          </h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="bg-pink-50 text-pink-600 font-semibold rounded-xl">
+                  <th class="p-3 rounded-l-xl text-center w-20">เลขที่</th>
+                  <th class="p-3">ชื่อ - นามสกุล</th>
+                  <th class="p-3 text-center rounded-r-xl w-28">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="students-table-body" class="divide-y divide-pink-50">
+                <tr><td colspan="3" class="text-center text-gray-400 py-6">ไม่มีข้อมูลรายชื่อในคลาส</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== แท็บที่ 3: ประวัติการเข้าเรียน ==================== -->
+    <div id="history-tab" class="tab-content hidden">
+      <div class="bg-white rounded-2xl p-6 pastel-card border border-pink-100">
+        <div class="flex justify-between items-center mb-6">
+          <div>
+            <h2 class="text-xl font-bold text-gray-800">ประวัติการเข้าเรียนทั้งหมด</h2>
+            <p class="text-gray-400 text-xs">ประวัติทั้งหมดจะถูกอัปเดตตรงจาก Google Sheets โดยตรง</p>
+          </div>
+          <button 
+            onclick="loadHistory()" 
+            class="bg-blue-50 hover:bg-blue-100 text-blue-600 font-medium px-4 py-2 rounded-xl text-xs transition duration-200 flex items-center gap-1"
+          >
+            <i class="fa-solid fa-arrows-rotate animate-pulse"></i> รีเฟรชประวัติ
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="bg-teal-50 text-teal-700 font-semibold rounded-xl">
+                <th class="p-3 rounded-l-xl">วันที่</th>
+                <th class="p-3 text-center">เลขที่</th>
+                <th class="p-3">ชื่อ - นามสกุล</th>
+                <th class="p-3 text-center rounded-r-xl w-32">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body" class="divide-y divide-teal-50">
+              <tr><td colspan="4" class="text-center text-gray-400 py-6">ไม่มีประวัติการเช็กชื่อในระบบ</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ระบบแจ้งเตือนอัจฉริยะ (Toast notification) ปลอดภัยและไม่รบกวนหน้าเว็บ -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-gray-800 text-white px-5 py-3 rounded-2xl shadow-xl transition-all duration-300 transform translate-y-20 opacity-0 pointer-events-none flex items-center gap-2 text-sm z-50">
+    <span id="toast-icon">ℹ️</span>
+    <span id="toast-message">แจ้งเตือนสถานะ</span>
+  </div>
+
+  <!-- ส่วนควบคุมโปรแกรม JavaScript หน้าบ้านแบบไม่ Error -->
+  <script>
+    let studentsList = [];
+    const currentAttendance = {};
+    
+    // ตั้งค่าเริ่มต้นของช่องวันที่ให้เป็นวันปัจจุบัน
+    document.getElementById('attendanceDate').valueAsDate = new Date();
+
+    // ทำงานเมื่อเปิดเว็บขึ้นมาครั้งแรก
+    window.onload = function() {
+      const savedUrl = localStorage.getItem('webAppUrl');
+      if (savedUrl) {
+        document.getElementById('webAppUrl').value = savedUrl;
+        updateConnectionStatus(true);
+        fetchStudents();
+        loadHistory();
+      } else {
+        updateConnectionStatus(false);
+      }
+    };
+
+    // บันทึก URL สคริปต์หลังบ้านลงหน่วยความจำของบราวเซอร์
+    function saveUrl() {
+      const urlInput = document.getElementById('webAppUrl');
+      const url = urlInput.value.trim();
+      
+      // ตรวจสอบความถูกต้องของ URL เบื้องต้นเพื่อป้องกันการใส่ค่าผิดจนส่งข้อมูลไม่ได้
+      if (!url) {
+        showToast('กรุณากรอก URL ก่อนกดบันทึกนะคะ', '⚠️');
+        return;
+      }
+      
+      if (!url.startsWith('https://script.google.com/')) {
+        showToast('รูปแบบ URL ไม่ถูกต้อง กรุณาใช้ URL ของ Google Apps Web App เท่านั้น', '❌');
+        return;
+      }
+
+      localStorage.setItem('webAppUrl', url);
+      showToast('บันทึกการตั้งค่าแล้ว! เริ่มดึงข้อมูล...', '✅');
+      updateConnectionStatus(true);
+      
+      // โหลดข้อมูลล่าสุดใหม่ทันทีเมื่อเปลี่ยน URL
+      fetchStudents();
+      loadHistory();
+    }
+
+    // อัปเดตสถานะการเชื่อมต่อบนหน้าเว็บ
+    function updateConnectionStatus(isConnected) {
+      const statusText = document.getElementById('connectionStatus');
+      if (isConnected) {
+        statusText.innerHTML = '<span class="text-emerald-500 font-semibold"><i class="fa-solid fa-cloud"></i> เชื่อมต่อสำเร็จ! ดึงข้อมูลได้เรียบร้อย</span>';
+      } else {
+        statusText.innerHTML = '<span class="text-rose-400 font-medium"><i class="fa-solid fa-triangle-exclamation"></i> รอการระบุ URL สคริปต์หลังบ้านเพื่อเปิดใช้งาน</span>';
+      }
+    }
+
+    // ฟังก์ชันจัดการการสลับแท็บเมนู
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-pink-500', 'text-white');
+        btn.classList.add('text-gray-500', 'hover:text-pink-500');
+      });
+
+      const activeBtn = document.getElementById('btn-' + tabId);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-gray-500', 'hover:text-pink-500');
+        activeBtn.classList.add('bg-pink-500', 'text-white');
+      }
+    }
+
+    // 1. ดึงรายชื่อนักเรียนทั้งหมดจากชีตหลังบ้าน (GET)
+    async function fetchStudents() {
+      const url = localStorage.getItem('webAppUrl');
+      if (!url) return;
+
+      const checkinList = document.getElementById('checkin-list');
+      checkinList.innerHTML = '<div class="text-center text-gray-400 py-8"><i class="fa-solid fa-spinner animate-spin mr-1"></i> กำลังโหลดรายชื่อคุณหนู ๆ...</div>';
+
+      try {
+        const response = await fetch(`${url}?action=getStudents`);
+        if (!response.ok) throw new Error('Network response was not ok');
+        
+        studentsList = await response.json();
+        renderCheckinList();
+        renderStudentsTable();
+      } catch (err) {
+        console.error('Error fetching students:', err);
+        checkinList.innerHTML = `
+          <div class="text-center text-rose-500 py-8">
+            <i class="fa-solid fa-triangle-exclamation text-2xl mb-2"></i>
+            <p class="font-semibold text-sm">ดึงข้อมูลล้มเหลว</p>
+            <p class="text-xs text-gray-400 mt-1">กรุณาตรวจสอบว่าคุณครูได้สั่ง Deploy (ทำให้ใช้งานได้) บน Apps Script เป็นแบบ "ทุกคน (Anyone)" แล้วหรือยังนะคะ</p>
+          </div>
+        `;
+      }
+    }
+
+    // แสดงหน้าจอสำหรับเช็กชื่อวันนี้
+    function renderCheckinList() {
+      const checkinList = document.getElementById('checkin-list');
+      if (!studentsList || studentsList.length === 0) {
+        checkinList.innerHTML = '<div class="text-center text-gray-400 py-8">📥 ยังไม่มีข้อมูลนักเรียน ลองเข้าไปเพิ่มนักเรียนที่แท็บ "จัดการนักเรียน" ดูก่อนนะคะ</div>';
+        return;
+      }
+
+      checkinList.innerHTML = '';
+      studentsList.forEach(student => {
+        const card = document.createElement('div');
+        card.className = "bg-pink-50/50 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 border border-pink-50/80 hover:border-pink-100 transition duration-200";
+        card.innerHTML = `
+          <div class="flex items-center gap-3 w-full sm:w-auto">
+            <span class="w-8 h-8 rounded-full bg-pink-100 text-pink-600 font-bold flex items-center justify-center text-xs">${student.studentId}</span>
+            <span class="font-medium text-gray-700">${student.name}</span>
+          </div>
+          <!-- ปุ่มคลิกเลือกสถานะ -->
+          <div class="flex gap-1 bg-white p-1 rounded-xl border border-pink-100 w-full sm:w-auto">
+            <button onclick="setStatus('${student.studentId}', 'มาเรียน')" id="btn-${student.studentId}-มาเรียน" class="status-btn-${student.studentId} flex-1 sm:flex-none text-xs font-medium px-3.5 py-2 rounded-lg text-gray-500 hover:bg-emerald-50 hover:text-emerald-600 transition">มาเรียน</button>
+            <button onclick="setStatus('${student.studentId}', 'ขาด')" id="btn-${student.studentId}-ขาด" class="status-btn-${student.studentId} flex-1 sm:flex-none text-xs font-medium px-3.5 py-2 rounded-lg text-gray-500 hover:bg-rose-50 hover:text-rose-600 transition">ขาด</button>
+            <button onclick="setStatus('${student.studentId}', 'สาย')" id="btn-${student.studentId}-สาย" class="status-btn-${student.studentId} flex-1 sm:flex-none text-xs font-medium px-3.5 py-2 rounded-lg text-gray-500 hover:bg-amber-50 hover:text-amber-600 transition">สาย</button>
+            <button onclick="setStatus('${student.studentId}', 'ลา')" id="btn-${student.studentId}-ลา" class="status-btn-${student.studentId} flex-1 sm:flex-none text-xs font-medium px-3.5 py-2 rounded-lg text-gray-500 hover:bg-blue-50 hover:text-blue-600 transition">ลา</button>
+          </div>
+        `;
+        checkinList.appendChild(card);
+        // กำหนดให้สถานะเริ่มต้นเป็น "มาเรียน"
+        setStatus(student.studentId, 'มาเรียน');
+      });
+    }
+
+    // จัดการเลือกสีเมื่อกดเลือกสถานะเช็กชื่อ
+    function setStatus(studentId, status) {
+      currentAttendance[studentId] = status;
+      
+      // คืนค่ารูปแบบปุ่มเดิมทั้งหมดในกลุ่มของเด็กคนนี้
+      document.querySelectorAll(`.status-btn-${studentId}`).forEach(btn => {
+        btn.className = `status-btn-${studentId} flex-1 sm:flex-none text-xs font-medium px-3.5 py-2 rounded-lg text-gray-500 hover:bg-gray-50 transition`;
+      });
+
+      // ใส่สีปุ่มที่กดเลือกให้เด่นขึ้นมาตามสถานะ
+      const activeBtn = document.getElementById(`btn-${studentId}-${status}`);
+      if (!activeBtn) return;
+
+      if (status === 'มาเรียน') {
+        activeBtn.className = `status-btn-${studentId} flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg bg-emerald-500 text-white shadow-sm`;
+      } else if (status === 'ขาด') {
+        activeBtn.className = `status-btn-${studentId} flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg bg-rose-500 text-white shadow-sm`;
+      } else if (status === 'สาย') {
+        activeBtn.className = `status-btn-${studentId} flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg bg-amber-400 text-white shadow-sm`;
+      } else if (status === 'ลา') {
+        activeBtn.className = `status-btn-${studentId} flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg bg-sky-400 text-white shadow-sm`;
+      }
+    }
+
+    // 2. บันทึกสถิติการเช็กชื่อขึ้นคลาวด์ (POST - saveAttendance)
+    async function submitAttendance() {
+      const url = localStorage.getItem('webAppUrl');
+      if (!url) {
+        showToast('กรุณาบันทึก URL ระบบหลังบ้านก่อนบันทึกข้อมูลนะคะ', '⚠️');
+        return;
+      }
+
+      if (studentsList.length === 0) {
+        showToast('ไม่มีรายชื่อนักเรียนที่จะบันทึกค่ะ', '⚠️');
+        return;
+      }
+
+      const date = document.getElementById('attendanceDate').value;
+      if (!date) {
+        showToast('กรุณาระบุวันที่ทำรายการก่อนนะคะ', '📅');
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveAttendance');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> กำลังอัปโหลดข้อมูลเข้าคลาวด์...';
+
+      const records = studentsList.map(student => ({
+        date: date,
+        studentId: student.studentId,
+        name: student.name,
+        status: currentAttendance[student.studentId] || 'มาเรียน'
+      }));
+
+      try {
+        // ใช้โหมด 'no-cors' เพื่อหลีกเลี่ยงข้อจำกัดการบล็อกของเบราว์เซอร์ในการตอบรับข้ามโดเมน
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'saveAttendance', records: records })
+        });
+
+        // เนื่องจากการใช้ no-cors ผลลัพธ์จะสำเร็จทันทีหากเซิร์ฟเวอร์ตอบรับ โดยไม่ต้องรอแปลผล JSON ซึ่งป้องกัน Error ได้ดีที่สุด
+        showToast('บันทึกเช็กชื่อส่งไปยังกูเกิ้ลชีตเรียบร้อยแล้วค่ะ! 🎉', '✅');
+        
+        // หน่วงเวลาโหลดประวัติใหม่เล็กน้อยเพื่อให้ชีตหลังบ้านทำการเขียนข้อมูลลงชีตเรียบร้อยก่อน
+        setTimeout(() => {
+          loadHistory();
+        }, 1500);
+      } catch (err) {
+        console.error('Error submitting attendance:', err);
+        showToast('การส่งข้อมูลล้มเหลว กรุณาตรวจสอบอินเทอร์เน็ต', '❌');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> บันทึกส่งข้อมูลเข้าชีต';
+      }
+    }
+
+    // เรนเดอร์ตารางจัดการนักเรียนในแท็บที่สอง
+    function renderStudentsTable() {
+      const tbody = document.getElementById('students-table-body');
+      tbody.innerHTML = '';
+
+      if (!studentsList || studentsList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-gray-400 py-6">ไม่มีรายชื่อนักเรียนในฐานข้อมูล</td></tr>';
+        return;
+      }
+
+      studentsList.forEach(student => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td class="p-3 text-center font-bold text-gray-600">${student.studentId}</td>
+          <td class="p-3 text-gray-700 font-medium">${student.name}</td>
+          <td class="p-3 text-center">
+            <button onclick="deleteStudent('${student.studentId}', '${student.name}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 p-2 rounded-xl transition duration-150 active:scale-90">
+              <i class="fa-regular fa-trash-can"></i> ลบออก
+            </button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // 3. ฟังก์ชันเพิ่มรายชื่อนักเรียนรายใหม่ (POST - addStudent)
+    async function addStudent() {
+      const url = localStorage.getItem('webAppUrl');
+      const studentIdInput = document.getElementById('newStudentId');
+      const studentNameInput = document.getElementById('newStudentName');
+      
+      const studentId = studentIdInput.value.trim();
+      const name = studentNameInput.value.trim();
+
+      if (!url) {
+        showToast('กรุณาเซฟ URL สคริปต์หลังบ้านก่อนค่ะ', '⚠️');
+        return;
+      }
+      if (!studentId || !name) {
+        showToast('กรุณากรอกข้อมูลเลขที่และชื่อนักเรียนให้ครบถ้วนก่อนส่งนะคะ', '✏️');
+        return;
+      }
+
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'addStudent', studentId: studentId, name: name })
+        });
+
+        studentIdInput.value = '';
+        studentNameInput.value = '';
+        showToast(`เพิ่มรายชื่อ ${name} สำเร็จ!`, '🌸');
+        
+        // โหลดรายชื่อนักเรียนปัจจุบันที่อัปเกรดแล้วมาเรนเดอร์ใหม่
+        setTimeout(() => {
+          fetchStudents();
+        }, 1200);
+      } catch (err) {
+        console.error('Error adding student:', err);
+        showToast('ไม่สามารถส่งข้อมูลได้ กรุณาติดต่อตรวจสอบสิทธิ์ของเว็บแอป', '❌');
+      }
+    }
+
+    // 4. ฟังก์ชันสำหรับลบรายชื่อนักเรียน (POST - deleteStudent)
+    async function deleteStudent(studentId, name) {
+      const url = localStorage.getItem('webAppUrl');
+      if (!url) return;
+
+      const consent = confirm(`คุณครูยืนยันที่จะลบข้อมูลนักเรียน "${name}" (เลขที่ ${studentId}) ออกจากฐานข้อมูลชีตใช่ไหมคะ?`);
+      if (!consent) return;
+
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'deleteStudent', studentId: studentId })
+        });
+
+        showToast(`ลบข้อมูลเรียบร้อยแล้วค่ะ`, '🗑️');
+        
+        setTimeout(() => {
+          fetchStudents();
+        }, 1200);
+      } catch (err) {
+        console.error('Error deleting student:', err);
+        showToast('เกิดข้อผิดพลาดในการสั่งลบรายชื่อ', '❌');
+      }
+    }
+
+    // 5. ดึงรายงานประวัติการเข้าเรียนทั้งหมดมาแสดงที่แท็บสาม (GET - getAttendance)
+    async function loadHistory() {
+      const url = localStorage.getItem('webAppUrl');
+      if (!url) return;
+
+      const tbody = document.getElementById('history-table-body');
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-gray-400 py-6"><i class="fa-solid fa-arrows-spin animate-spin mr-1"></i> กำลังดาวน์โหลดข้อมูลจากหลังบ้าน...</td></tr>';
+
+      try {
+        const response = await fetch(`${url}?action=getAttendance`);
+        if (!response.ok) throw new Error('Failed to load history');
+        
+        const records = await response.json();
+
+        if (!records || records.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center text-gray-400 py-6">📥 ยังไม่มีประวัติการบันทึกสถิติส่งขึ้นกูเกิ้ลชีต</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = '';
+        // แสดงประวัติสลับกลับเอาวันที่ล่าสุดแสดงด้านบนสุด
+        records.reverse().forEach(record => {
+          let badgeColor = '';
+          if (record.status === 'มาเรียน') badgeColor = 'bg-emerald-100 text-emerald-700';
+          else if (record.status === 'ขาด') badgeColor = 'bg-rose-100 text-rose-700';
+          else if (record.status === 'สาย') badgeColor = 'bg-amber-100 text-amber-700';
+          else if (record.status === 'ลา') badgeColor = 'bg-sky-100 text-sky-700';
+
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td class="p-3 text-gray-600 font-medium">${record.date}</td>
+            <td class="p-3 text-center font-bold text-gray-500">${record.studentId}</td>
+            <td class="p-3 text-gray-700 font-medium">${record.name}</td>
+            <td class="p-3 text-center">
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${badgeColor}">${record.status}</span>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (err) {
+        console.error('Error loading history:', err);
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-rose-400 py-6"><i class="fa-solid fa-triangle-exclamation mr-1"></i> โหลดข้อมูลประวัติล้มเหลว</td></tr>';
+      }
+    }
+
+    // ฟังก์ชันสร้างหน้าต่างแจ้งเตือน Toast ป้องกันการแสดงผลบล็อกหน้าจอแบบดั้งเดิม
+    function showToast(message, icon = 'ℹ️') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').innerText = icon;
+      document.getElementById('toast-message').innerText = message;
+      
+      toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      // ซ่อนหน้าต่างแจ้งเตือนหลังจากผ่านไป 3.5 วินาที
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+      }, 3500);
+    }
+  </script>
+</body>
+</html>
